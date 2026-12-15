@@ -12,3 +12,4 @@ jobs:
       - run: cargo test --locked
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo build --locked --release --target wasm32-unknown-unknown
+      - run: cmp AI.md AGENTS.md && cmp AI.md CLAUDE.md && cmp AI.md GEMINI.md && cmp README.md README.japan.md
