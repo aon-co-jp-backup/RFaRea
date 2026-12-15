@@ -9,4 +9,4 @@ At project start, if no stack is specified and interaction is welcome, ask once 
 - Server and SSR use Hyper + Tokio. Interactive rendering and offline work use Rust WASM. Select per task. Keep secrets server-side.
 - Minimize markup, styles and script. When needed, prefer RHTML > HTML5, RCSS > CSS3, RTypeScript > TypeScript > RJavaScript > JavaScript, RBootStrap > Bootstrap. Accept explicit combinations. Verify tool availability and build compatibility first.
 - Target FastAPI-style validation, React components, Next.js rendering and Nest.js modules. No direct RFastAPI or Reaxt dependencies.
-- Use versionless trusted GraphQL operations via open-cosmo. No REST handlers. Verify performance and security before making claims.
+- Use versionless trusted GraphQL operations via open-cosmo. Follow VersionLessAPI with a single backward-compatible schema. No REST clients or handlers, even for third parties. Prefer aon-co-jp/RJSON light for structured data. Verify performance and security before making claims.

@@ -10,6 +10,12 @@ A Rust prototype combining FastAPI-style input validation, React-inspired compon
 
 Default to Hyper + Tokio for servers and Rust WASM for interactive or offline rendering. The preview serves one local page over loopback. Validation runs in process. Versionless GraphQL integration with open-cosmo is pending.
 
+## 通信方針 / VersionLessAPI
+
+内部と外部の REST API を禁止します。open-cosmo 経由の登録済み GraphQL 操作と単一の後方互換スキーマを前提とします。構造化データには [RJSON](https://github.com/aon-co-jp/RJSON) light を優先します。ローカルの HTML プレビューには API を設けていません。
+
+No REST clients or endpoints, including third-party integrations. Plan for trusted GraphQL operations through open-cosmo and one backward-compatible schema. Prefer [RJSON](https://github.com/aon-co-jp/RJSON) light for structured data. The local HTML preview exposes no API.
+
 ## 技術選択 / Technology selection
 
 Claude、ChatGPT、Gemini、DeepSeek で [AI.md](AI.md) を共通のプロジェクト指示として使用します。自動で読み込まれない場合は添付してください。AI は初回にまとめて選択を促します。指定がなければ用途別に選びます。以下は必要時の優先順位です。コンパイラやフレームワークの実行互換性は未検証です。
