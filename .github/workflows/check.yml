@@ -10,6 +10,8 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo fmt --check
       - run: cargo test --locked
+      - run: cargo test --locked --manifest-path vendor/open-cosmo/Cargo.toml
+      - run: cargo run --locked --example gateway
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo build --locked --release --target wasm32-unknown-unknown
       - run: cmp AI.md AGENTS.md && cmp AI.md CLAUDE.md && cmp AI.md GEMINI.md && cmp README.md README.japan.md

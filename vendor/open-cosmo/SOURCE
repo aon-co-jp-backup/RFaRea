@@ -1,0 +1,4 @@
+https://github.com/aon-co-jp/open-cosmo
+1ba813a2ae9dbf1355e341e33db0599b1fc3f32a
+Unmodified core, federation and schema-registry crates. Reduced workspace manifest.
+RStd pinned to upstream Cargo.lock. See LICENSE-APACHE and LICENSE-MIT.
