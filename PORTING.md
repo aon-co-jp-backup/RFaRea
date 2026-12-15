@@ -1,5 +1,31 @@
 # RFaRea 移植ガイド / Porting guide
 
+## RGraphQL の移植と検証 / Porting and testing RGraphQL
+
+`rfarea::cosmo::Gateway` は登録したフィールドをコールバックに振り分けます。RPoRea と異なり、独立したプロセス内の実装です。
+
+`rfarea::cosmo::Gateway` dispatches registered fields to a callback. Its in-process implementation is independent of RPoRea.
+
+以下のリポジトリを同じ親ディレクトリに配置し、`RFaRea` のルートで実行します。
+
+Check out the following repositories as siblings and run the commands from `RFaRea`.
+
+`RFaRea`
+
+```sh
+cargo test --locked
+cargo run --locked --example gateway
+cargo build --locked --release --target wasm32-unknown-unknown
+```
+
+移植時は旧関数と新しい入口で同じ Query と Mutation を比較します。Subscription の構文は新しい入口で検証します。同梱版の更新では `crates/rgraphql/SOURCE` の参照先とソースを照合してください。両方の保存処理で未定義変数や構文エラーを拒否し、ハッシュから旧文書を復元できることを確認します。
+
+Compare query and mutation results through both APIs. Test subscription parsing through the new facade. For bundled builds, compare sources against `crates/rgraphql/SOURCE`. Verify rejection of undefined variables and syntax errors on both write paths and confirm retrieval by existing hashes.
+
+パーサー比較は正常7例の操作数とフラグメント数、不正3例の拒否を対象とします。実行結果の完全一致や通信性能を保証する試験ではありません。
+
+Parser comparison covers operation and fragment counts for seven valid inputs and rejection of three malformed inputs. It does not establish execution parity or throughput.
+
 ## 環境 / Environment
 
 Rust 1.88 以上を基準に、依存が要求する安定版を使います。Windows x64 では MSVC のリンカーが必要です。初回ビルドでは Cargo と [RStd](https://github.com/aon-co-jp/RStd) への接続が必要です。open-cosmo の別途クローンは不要です。
