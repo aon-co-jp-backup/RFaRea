@@ -52,7 +52,27 @@ calendar -> query { currentYear }
 
 [実行例 / Example](examples/gateway.rs) · [統合試験 / Integration tests](tests/cosmo.rs) · [移植手順 / Porting](PORTING.md)
 
-### 設計の再検討 / Design review
+## 設計比較 / Design comparison
+
+**現時点の推奨**　端末内の処理は Rust または WASM で実行します。複数サービスでスキーマを共有する場合は open-cosmo を使い、ローカル専用アプリ向けには同梱ソースを残したまま Cargo 機能で依存を外せる方式を次の検証候補とします。
+
+**Current recommendation** — Use Rust or WASM for local work and open-cosmo for shared service schemas. Evaluate a Cargo feature that lets local applications skip compiling the bundled components.
+
+### 通信と実行場所 / Communication and execution
+
+| 方式 / Approach | 適する用途 / Best fit | メリット / Benefit | デメリット / Trade-off | 状態 / Status |
+| --- | --- | --- | --- | --- |
+| Rust 直接呼び出し / Direct calls | 入力検証・計算 / Validation and computation | 通信・変換が不要 / No transport or encoding | 他言語には接続層が必要 / Other languages need bindings | 実装済み / Implemented |
+| Rust WASM | 端末内の描画計算 / Local layout | オフラインで再利用 / Reusable offline | ホストとのデータ受け渡しが必要 / Requires a host interface | グリッド位置計算のみ / Grid positioning only |
+| Hyper + Tokio | サーバー描画 / Server rendering | サーバー側でデータを処理 / Data can stay on the server | サーバー運用と接続管理が必要 / Requires server and connection management | ローカル HTML プレビュー / Local HTML preview |
+| open-cosmo + GraphQL | 複数サービスの情報を画面別に取得 / Select fields across services | 共通スキーマと操作 ID を共有 / Shared schema and operation IDs | 認可・負荷制限・互換性検査が必要 / Requires authorization, cost limits and compatibility checks | 登録・合成・振り分けのみ / Registration, composition and dispatch only |
+| gRPC / ConnectRPC | サービス間通信 / Service calls | 型付きコードを生成可能 / Typed client generation | コード生成と配布の管理が必要 / Generation and distribution overhead | 検討中 / Proposed |
+
+Hyper + Tokio と GraphQL は併用できます。前者は通信と非同期処理を支え、後者は取得するデータの形を定めます。REST API は対象外です。
+
+Hyper + Tokio can provide transport and asynchronous execution for GraphQL, which defines the data a client requests. REST APIs are excluded.
+
+### open-cosmo の同梱方式 / Packaging open-cosmo
 
 | 選択肢 / Option | メリット / Benefit | デメリット / Cost |
 | --- | --- | --- |
@@ -60,9 +80,23 @@ calendar -> query { currentYear }
 | 提案・Cargo 機能で切替 / Proposed Cargo feature | ソースを同梱しつつ用途別に依存を削減 / Keep bundled source and omit unused dependencies | 有効・無効の両方を要検証 / Test both configurations |
 | 提案・別プロセス / Proposed standalone gateway | 複数アプリで運用を集約 / Centralize operations across apps | 通信・認証・障害対応が増加 / More transport, authentication and failure handling |
 
-Windows x64 の比較では、通常依存の重複しないクレート名（自身を含む）は同梱前の `6a6b4fb` で24、同梱後で37でした。リリース版 WASM はどちらも403バイトです。サーバーの応答時間、メモリ、負荷耐性は未測定です。機能切替は未実装です。
+### 実測比較 / Measured comparison
 
-On Windows x64, unique crate names in the normal dependency tree including the root rose from 24 at `6a6b4fb` to 37. Both release WASM files were 403 bytes. Server latency, memory use and throughput remain unmeasured. Feature selection is a proposal.
+| Windows x64 | 同梱前 / Before (`6a6b4fb`) | 同梱後 / Bundled | 解釈 / Interpretation |
+| --- | ---: | ---: | --- |
+| 通常依存の名前数 / Unique normal dependency names | 24 | 37 | 自身を含み13増 / Includes root, up by 13 |
+| Release WASM | 403 B | 403 B | サーバー依存を除外 / Server dependencies excluded |
+| Release DLL | 9,216 B | 9,216 B | 未使用コードは除去され得る / Unused code may be stripped |
+| サーバー応答時間・メモリ / Server latency and memory | 未測定 / Unmeasured | 未測定 / Unmeasured | 実運用に近い負荷試験が必要 / Requires representative traffic |
+
+### 多言語対応 / Language integration
+
+| 利用側 / Consumer | 接続案 / Interface | メリット / Benefit | デメリット / Trade-off | 状態 / Status |
+| --- | --- | --- | --- | --- |
+| Rust | `rfarea` crate | 型を直接共有 / Shared Rust types | Rust のビルド環境が必要 / Requires Rust toolchain | 実装済み / Implemented |
+| TypeScript / RTypeScript | WASM + 生成型 / WASM and generated types | UI と計算を分離 / Separate UI and computation | 型定義の同期が必要 / Type definitions must track exports | WASM あり、SDK 未実装 / WASM available, SDK pending |
+| Python | Rust バインディング / Rust bindings | 既存処理から呼び出せる / Callable from existing workflows | OS 別の配布・テスト / Platform packaging and tests | 未実装 / Pending |
+| Mojo / RMojo | C ABI / FFI | Rust の計算処理を共有 / Reuse Rust computation | メモリ所有権・ABI の検証 / Ownership and ABI checks | 言語別の接続は未検証 / Language bindings unverified |
 
 ### 制約と次の検証 / Limits and next checks
 
