@@ -29,3 +29,9 @@ cargo test --locked
 cargo build --locked --no-default-features
 python tests/test_bindings.py
 ~~~
+
+## 2026-12-16 / Work paused / 作業停止時点の記録
+
+Test text escaping and grid bounds independently of server features. Static markup checks do not cover events.
+
+サーバー機能とは独立に文字列のエスケープとグリッドの境界値を検証します。静的マークアップの検査ではイベント処理は対象外です。
