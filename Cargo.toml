@@ -7,10 +7,18 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["server"]
+server = ["dep:open-runo-federation", "dep:open-runo-schema-registry", "dep:hyper", "dep:hyper-util", "dep:http-body-util", "dep:tokio"]
+
+[[example]]
+name = "gateway"
+required-features = ["server"]
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-open-runo-federation = { path = "vendor/open-cosmo/crates/open-runo-federation" }
-open-runo-schema-registry = { path = "vendor/open-cosmo/crates/open-runo-schema-registry" }
-hyper = { version = "1", features = ["server", "http1"] }
-hyper-util = { version = "0.1", features = ["tokio"] }
-http-body-util = "0.1"
-tokio = { version = "1", features = ["rt", "net", "time", "macros", "io-util"] }
+open-runo-federation = { optional = true, path = "vendor/open-cosmo/crates/open-runo-federation" }
+open-runo-schema-registry = { optional = true, path = "vendor/open-cosmo/crates/open-runo-schema-registry" }
+hyper = { optional = true, version = "1", features = ["server", "http1"] }
+hyper-util = { optional = true, version = "0.1", features = ["tokio"] }
+http-body-util = { optional = true, version = "0.1" }
+tokio = { optional = true, version = "1", features = ["rt", "net", "time", "macros", "io-util"] }

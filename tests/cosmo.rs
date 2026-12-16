@@ -1,4 +1,4 @@
-#![cfg(not(target_arch = "wasm32"))]
+#![cfg(all(feature = "server", not(target_arch = "wasm32")))]
 use rfarea::cosmo::{registry::Stage, Gateway};
 
 #[test]

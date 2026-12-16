@@ -83,3 +83,15 @@ Get-Item target/wasm32-unknown-unknown/release/rfarea.wasm | Select-Object Lengt
 同じツールチェーンとターゲットで比較します。未使用コードはリンク時に除去されるため、サーバーの性能判断には実際に操作を実行する負荷試験が必要です。
 
 Compare revisions with the same toolchain and target. Linking can discard unused code. Measure server performance under actual operation traffic.
+
+## 2026-12-16 / Compatibility checks / 互換性検証
+
+Windows passed seven Rust tests and two Python binding tests. For Python set PYTHONPATH to python and RFAREA_LIB to the absolute path of the built shared library.
+
+Windows で Rust 7件と Python バインディング2件が合格しました。Python では PYTHONPATH に python、RFAREA_LIB に生成した共有ライブラリの絶対パスを設定します。
+
+~~~sh
+cargo test --locked
+cargo build --locked --no-default-features
+python tests/test_bindings.py
+~~~

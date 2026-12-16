@@ -115,8 +115,8 @@ Hyper + Tokio can provide transport and asynchronous execution for GraphQL, whic
 | --- | --- | --- | --- | --- |
 | Rust | `rfarea` crate | 型を直接共有 / Shared Rust types | Rust のビルド環境が必要 / Requires Rust toolchain | 実装済み / Implemented |
 | TypeScript / RTypeScript | WASM + 生成型 / WASM and generated types | UI と計算を分離 / Separate UI and computation | 型定義の同期が必要 / Type definitions must track exports | WASM あり、SDK 未実装 / WASM available, SDK pending |
-| Python | Rust バインディング / Rust bindings | 既存処理から呼び出せる / Callable from existing workflows | OS 別の配布・テスト / Platform packaging and tests | 未実装 / Pending |
-| Mojo / RMojo | C ABI / FFI | Rust の計算処理を共有 / Reuse Rust computation | メモリ所有権・ABI の検証 / Ownership and ABI checks | 言語別の接続は未検証 / Language bindings unverified |
+| Python | ctypes + C ABI | 既存処理から呼び出せる / Callable from existing workflows | OS 別のビルド / Platform builds | `render_text`, `grid_cell` |
+| Mojo / RMojo | std.python / Rust | Rust の計算処理を共有 / Reuse Rust computation | 実行系による違い / Runtime differences | `render_text`, `grid_cell` |
 
 ### 制約と次の検証 / Limits and next checks
 
@@ -143,3 +143,34 @@ cargo test --locked
 cargo clippy --all-targets --locked -- -D warnings
 cargo build --locked --release --target wasm32-unknown-unknown
 ```
+
+## Python・Mojo・RMojo からの利用 / Python, Mojo and RMojo
+
+Linux での例です。Python と Mojo は同じ共有ライブラリを使います。RMojo の内蔵モジュール対応版は Rust コードを直接呼び出すため、共有ライブラリと Python は不要です。
+
+On Linux, Python and Mojo use the same shared library. RMojo builds with native `rfarea` support call Rust directly without a shared library or Python.
+
+```sh
+cargo build --locked --no-default-features
+export RFAREA_LIB="$PWD/target/debug/librfarea.so"
+export PYTHONPATH="$PWD/python"
+python3 tests/framework.py
+mojo tests/framework.mojo
+rmojo run tests/framework.mojo
+```
+
+`render_text` は最大 1 MiB の UTF-8 文字列を HTML テキスト用にエスケープします。属性値やスクリプトには使用しないでください。`grid_cell` は無効な座標に対して `-1` を返します。既定のビルドにはサーバー機能が含まれます。
+
+`render_text` escapes up to 1 MiB of UTF-8 for HTML text nodes. Do not use it for attributes or scripts. `grid_cell` returns `-1` for invalid coordinates. Default builds include server support.
+
+## 2026-12-16 / Compatibility checks / 互換性検証
+
+Windows passed seven Rust tests and two Python binding tests. For Python set PYTHONPATH to python and RFAREA_LIB to the absolute path of the built shared library.
+
+Windows で Rust 7件と Python バインディング2件が合格しました。Python では PYTHONPATH に python、RFAREA_LIB に生成した共有ライブラリの絶対パスを設定します。
+
+~~~sh
+cargo test --locked
+cargo build --locked --no-default-features
+python tests/test_bindings.py
+~~~

@@ -55,9 +55,11 @@ pub extern "C" fn grid_cell(offset: u32, index: u32, columns: u32) -> i32 {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+mod bindings;
+#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
 pub mod cosmo;
 pub mod operation;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
 pub mod server;
 
 #[cfg(test)]

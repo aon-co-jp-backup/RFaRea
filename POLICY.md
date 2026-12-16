@@ -17,3 +17,15 @@ Do not use internal or external REST APIs. Use open-cosmo with trusted GraphQL o
 同梱は依存の固定に有効ですが、修正の取り込みが必要です。更新は専用ブランチで試験し、失敗時は直前の検証済み版を維持します。構造化データは RJSON を優先します。
 
 Bundling pins dependencies but requires explicit updates. Test changes on a dedicated branch and retain the last verified revision on failure. Prefer RJSON for structured data.
+
+## 2026-12-16 / Compatibility checks / 互換性検証
+
+Keep render_text limited to HTML text nodes. Check grid_cell bounds across bindings.
+
+render_text は HTML テキストノード専用です。各言語で grid_cell の範囲チェックを検証します。
+
+~~~sh
+cargo test --locked
+cargo build --locked --no-default-features
+python tests/test_bindings.py
+~~~
