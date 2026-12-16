@@ -35,3 +35,9 @@ python tests/test_bindings.py
 Test text escaping and grid bounds independently of server features. Static markup checks do not cover events.
 
 サーバー機能とは独立に文字列のエスケープとグリッドの境界値を検証します。静的マークアップの検査ではイベント処理は対象外です。
+
+## 2026-12-16 / Verification on drive F / F ドライブでの再検証
+
+Verify server and minimal builds separately.
+
+サーバー構成と最小構成を分けて検証します。

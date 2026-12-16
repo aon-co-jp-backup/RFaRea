@@ -105,3 +105,17 @@ At `970e19e`, seven Rust tests and two Python tests passed. RMojo pins this revi
 After relocation, rebuild the shared library and point `RFAREA_LIB` to the new file before testing Python.
 
 移行後は共有ライブラリを再ビルドし、`RFAREA_LIB` を新しいファイルに設定して Python を検証します。
+
+## 2026-12-16 / Verification on drive F / F ドライブでの再検証
+
+On drive F, seven default tests, four tests without default features and two Python tests passed using the rebuilt DLL.
+
+F ドライブで既定構成7件、既定機能を外した構成4件、再ビルドした DLL を使う Python 2件が合格しました。
+
+Set RFAREA_LIB to the rebuilt DLL before running the binding tests.
+
+バインディング試験では RFAREA_LIB に再ビルドした DLL を指定します。
+
+~~~sh
+cargo test --locked --no-default-features
+~~~
