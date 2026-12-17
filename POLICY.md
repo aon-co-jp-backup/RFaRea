@@ -59,3 +59,17 @@ Dynamic, request-dependent pages run on the native server with Hyper + Tokio. St
 An explicit runtime wins. Verify browser execution separately from selection tests.
 
 実行環境の明示指定を優先します。選択ロジックとブラウザー上の実行は別々に検証します。
+
+## RFaRea — design review / 設計審査
+
+Check output capacity and UTF-8 byte lengths before copying. No direct Reaxt or RFastAPI dependency is required.
+
+コピー前に出力容量と UTF-8 のバイト長を確認します。Reaxt や RFastAPI への直接依存は不要です。
+
+Use one versionless Cosmo graph with trusted operations or generated ConnectRPC. No REST. Before subgraph or Protobuf deployment, run `wgc subgraph check` in CI. Deprecate fields and verify zero usage before removal.
+
+通信には Cosmo の単一グラフと許可済み操作または生成した ConnectRPC を使い、REST と版別経路は設けません。サブグラフや Protobuf の配備前に CI で `wgc subgraph check` を実行します。項目は非推奨化し、利用ゼロを確認してから削除します。
+
+Prefer safe slices. Document allocation bounds, alignment, initialized length, overlap and ownership before any unsafe access.
+
+安全なスライスを優先し、unsafe 操作の前に確保範囲、整列、初期化済みの長さ、領域の重複、所有権を明記します。

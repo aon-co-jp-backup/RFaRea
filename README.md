@@ -196,3 +196,9 @@ Android ARM64 was built with the NDK and run on the connected Android 15 (API 35
 `choose` defaults to Hyper + Tokio for server and dynamic tasks, and WASM for static pages, rendering and offline tasks. Test each default and an explicit override.
 
 [PORTING.md](PORTING.md) · [POLICY.md](POLICY.md) · [AGENTS.md](AGENTS.md)
+
+## Design proposal
+
+Preserve task-level `choose` defaults. Treat delivery of prebuilt HTML and activation of a WASM control as separate decisions. Review `rfarea_render_text` at the C boundary.
+
+[Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)

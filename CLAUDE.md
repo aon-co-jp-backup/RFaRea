@@ -18,3 +18,11 @@ An explicit runtime wins. Verify browser execution separately from selection tes
 実行環境の明示指定を優先します。選択ロジックとブラウザー上の実行は別々に検証します。
 
 Use the checks in [AGENTS.md](AGENTS.md) for Claude, ChatGPT and Codex. / Claude、ChatGPT、Codex で同じ確認手順を使います。
+
+## RFaRea — proposal review / 設計案の確認
+
+Check output capacity and UTF-8 byte lengths before copying. No direct Reaxt or RFastAPI dependency is required.
+
+コピー前に出力容量と UTF-8 のバイト長を確認します。Reaxt や RFastAPI への直接依存は不要です。
+
+Check [PORTING.md](PORTING.md) and [POLICY.md](POLICY.md). Keep proposals separate from measured results. / 設計案と実測結果を区別します。 [AGENTS.md](AGENTS.md)

@@ -143,3 +143,15 @@ Dynamic, request-dependent pages run on the native server with Hyper + Tokio. St
 `choose` の既定値はサーバー処理と動的ページで Hyper + Tokio、静的ページ、描画、オフライン処理で WASM です。各既定値と明示指定を検証します。
 
 Record the revision, environment, expected and actual results. / 対象コミット、環境、期待値、実測値を記録します。
+
+## RFaRea — proposed migration trial / 移行試験案
+
+Preserve task-level `choose` defaults. Treat delivery of prebuilt HTML and activation of a WASM control as separate decisions. Review `rfarea_render_text` at the C boundary.
+
+Check output capacity and UTF-8 byte lengths before copying. No direct Reaxt or RFastAPI dependency is required.
+
+タスク単位の `choose` の既定値を維持します。生成済み HTML の配信と WASM 部品の起動を個別に判断し、C 境界の `rfarea_render_text` を点検します。
+
+コピー前に出力容量と UTF-8 のバイト長を確認します。Reaxt や RFastAPI への直接依存は不要です。
+
+[Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)

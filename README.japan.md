@@ -196,3 +196,9 @@ NDK で Android ARM64 版をビルドし、接続済みの Android 15（API 35�
 `choose` の既定値はサーバー処理と動的ページで Hyper + Tokio、静的ページ、描画、オフライン処理で WASM です。各既定値と明示指定を検証します。
 
 [PORTING.md](PORTING.md) · [POLICY.md](POLICY.md) · [AGENTS.md](AGENTS.md)
+
+## 設計案
+
+タスク単位の `choose` の既定値を維持します。生成済み HTML の配信と WASM 部品の起動を個別に判断し、C 境界の `rfarea_render_text` を点検します。
+
+[Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)
