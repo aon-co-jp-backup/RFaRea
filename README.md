@@ -26,9 +26,9 @@ A Rust prototype combining FastAPI-style input validation, React-inspired compon
 
 ## 実行方式 / Runtime policy
 
-サーバーは Hyper + Tokio、対話表示とオフラインは Rust WASM を既定とします。プレビューはループバック接続の静的ページに限定します。入力検証はアプリ内の処理です。ネイティブ版は open-cosmo の一部をプロセス内で利用します。
+実行方式はページの性質から選びます。リクエストごとのデータや認証を使う動的ページ・サーバー処理は Hyper + Tokio、静的に配信するページの生成、ブラウザー内の対話描画、オフライン処理は Rust WASM を既定にします。対話部品を持つ静的ページは HTML を先に出し、必要な部品だけを WASM で動かします。明示指定がある場合はそれを優先します。プレビューはループバック接続に限定します。入力検証はアプリ内の処理です。ネイティブ版は open-cosmo の一部をプロセス内で利用します。
 
-Default to Hyper + Tokio for servers and Rust WASM for interactive or offline rendering. The preview serves one local page over loopback. Validation runs in process. The native build uses selected open-cosmo components in process.
+Choose a runtime from each page's needs. Use Hyper + Tokio for request-dependent pages and server work; use Rust WASM for generating static pages, interactive browser rendering and offline work. Static pages with interactive components can send HTML first and activate only those components with WASM. An explicit runtime choice takes precedence. The preview is limited to loopback. Validation runs in process. The native build uses selected open-cosmo components in process.
 
 ## 通信方針 / VersionLessAPI
 

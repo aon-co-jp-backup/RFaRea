@@ -7,13 +7,17 @@ pub enum Runtime {
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Task {
     Server,
+    /// Generate a page that can be served as an immutable file.
+    StaticWeb,
+    /// Render request-dependent HTML on the server.
+    DynamicWeb,
     Render,
     Offline,
 }
 pub fn choose(task: Task, explicit: Option<Runtime>) -> Runtime {
     explicit.unwrap_or(match task {
-        Task::Server => Runtime::HyperTokio,
-        Task::Render | Task::Offline => Runtime::Wasm,
+        Task::Server | Task::DynamicWeb => Runtime::HyperTokio,
+        Task::StaticWeb | Task::Render | Task::Offline => Runtime::Wasm,
     })
 }
 
@@ -68,6 +72,8 @@ mod tests {
     #[test]
     fn policy() {
         assert_eq!(choose(Task::Server, None), Runtime::HyperTokio);
+        assert_eq!(choose(Task::DynamicWeb, None), Runtime::HyperTokio);
+        assert_eq!(choose(Task::StaticWeb, None), Runtime::Wasm);
         assert_eq!(choose(Task::Offline, None), Runtime::Wasm);
         assert_eq!(
             choose(Task::Render, Some(Runtime::HyperTokio)),
