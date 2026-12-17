@@ -119,3 +119,13 @@ Set RFAREA_LIB to the rebuilt DLL before running the binding tests.
 ~~~sh
 cargo test --locked --no-default-features
 ~~~
+
+## 2026-12-17 / Android device check
+
+Android ARM64 was built with the NDK and run on the connected Android 15 (API 35) device. Rust text escaping, grid bounds and the exported C ABI passed.
+
+NDK で Android ARM64 版をビルドし、接続済みの Android 15（API 35）実機で実行しました。Rust の文字列エスケープ、グリッド境界値、公開 C ABI のテストが合格しました。
+
+~~~sh
+cargo build --locked --no-default-features --target aarch64-linux-android
+~~~

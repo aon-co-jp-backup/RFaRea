@@ -41,3 +41,9 @@ Test text escaping and grid bounds independently of server features. Static mark
 Verify server and minimal builds separately.
 
 サーバー構成と最小構成を分けて検証します。
+
+## 2026-12-17 / Android device check
+
+The device test exercised the Rust library and C ABI. It did not verify the Python extension on Android.
+
+実機試験では Rust ライブラリと C ABI を検証しました。Android 上の Python 拡張は対象外です。

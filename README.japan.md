@@ -186,3 +186,7 @@ At `970e19e`, seven Rust tests and two Python tests passed. RMojo pins this revi
 On drive F, seven default tests, four tests without default features and two Python tests passed using the rebuilt DLL.
 
 F ドライブで既定構成7件、既定機能を外した構成4件、再ビルドした DLL を使う Python 2件が合格しました。
+
+## 2026-12-17 / Android device check
+
+NDK で Android ARM64 版をビルドし、接続済みの Android 15（API 35）実機で実行しました。Rust の文字列エスケープ、グリッド境界値、公開 C ABI のテストが合格しました。
