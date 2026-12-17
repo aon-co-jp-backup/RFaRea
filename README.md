@@ -208,3 +208,9 @@ Preserve task-level `choose` defaults. Treat delivery of prebuilt HTML and activ
 Automatic selection reduces configuration. Explicit placement makes performance predictable but needs ongoing review.
 
 **Trial proposal** — Keep task defaults and compare overrides on slow networks and offline launches. Document each justified override.
+
+## VPS · aruaru-db
+
+VPS の通常運用では aruaru-db だけを使います。MongoDB は接続確認用に設定済みで、通常は停止しています。二重書き込みは無効です。
+
+The VPS uses aruaru-db alone. MongoDB is configured for connection tests and stays stopped during normal operation. Dual writes are disabled.

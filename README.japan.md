@@ -208,3 +208,9 @@ NDK で Android ARM64 版をビルドし、接続済みの Android 15（API 35�
 自動選択は設定を減らせます。明示指定は性能を予測しやすい反面、継続的な見直しが必要です。
 
 **試行案** — タスク別の既定値を維持し、低速回線とオフライン起動で明示指定と比較して例外の根拠を残します。
+
+## VPS · aruaru-db
+
+VPS の通常運用では aruaru-db だけを使います。MongoDB は接続確認用に設定済みで、通常は停止しています。二重書き込みは無効です。
+
+The VPS uses aruaru-db alone. MongoDB is configured for connection tests and stays stopped during normal operation. Dual writes are disabled.
