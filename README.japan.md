@@ -202,3 +202,9 @@ NDK で Android ARM64 版をビルドし、接続済みの Android 15（API 35�
 タスク単位の `choose` の既定値を維持します。生成済み HTML の配信と WASM 部品の起動を個別に判断し、C 境界の `rfarea_render_text` を点検します。
 
 [Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)
+
+## 未決の選択肢
+
+自動選択は設定を減らせます。明示指定は性能を予測しやすい反面、継続的な見直しが必要です。
+
+**試行案** — タスク別の既定値を維持し、低速回線とオフライン起動で明示指定と比較して例外の根拠を残します。

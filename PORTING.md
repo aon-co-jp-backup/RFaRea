@@ -155,3 +155,17 @@ Check output capacity and UTF-8 byte lengths before copying. No direct Reaxt or 
 コピー前に出力容量と UTF-8 のバイト長を確認します。Reaxt や RFastAPI への直接依存は不要です。
 
 [Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)
+
+## Open choice / 未決の選択肢
+
+Automatic selection reduces configuration. Explicit placement makes performance predictable but needs ongoing review.
+
+自動選択は設定を減らせます。明示指定は性能を予測しやすい反面、継続的な見直しが必要です。
+
+**Trial proposal / 試行案**
+
+Keep task defaults and compare overrides on slow networks and offline launches. Document each justified override.
+
+タスク別の既定値を維持し、低速回線とオフライン起動で明示指定と比較して例外の根拠を残します。
+
+Record the baseline, identical input, observed difference and reversal condition. / 基準構成、共通入力、実測差、元に戻す条件を記録します。

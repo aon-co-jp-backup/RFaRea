@@ -202,3 +202,9 @@ Android ARM64 was built with the NDK and run on the connected Android 15 (API 35
 Preserve task-level `choose` defaults. Treat delivery of prebuilt HTML and activation of a WASM control as separate decisions. Review `rfarea_render_text` at the C boundary.
 
 [Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)
+
+## Open choice
+
+Automatic selection reduces configuration. Explicit placement makes performance predictable but needs ongoing review.
+
+**Trial proposal** — Keep task defaults and compare overrides on slow networks and offline launches. Document each justified override.
