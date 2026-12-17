@@ -10,3 +10,11 @@ At project start, if no stack is specified and interaction is welcome, ask once 
 - Minimize markup, styles and script. When needed, prefer RHTML > HTML5, RCSS > CSS3, RTypeScript > TypeScript > RJavaScript > JavaScript, RBootStrap > Bootstrap. Accept explicit combinations. Verify tool availability and build compatibility first.
 - Target FastAPI-style validation, React components, Next.js rendering and Nest.js modules. No direct RFastAPI or Reaxt dependencies.
 - Use versionless trusted GraphQL operations via open-cosmo. Follow VersionLessAPI with a single backward-compatible schema. No REST clients or handlers, even for third parties. Prefer aon-co-jp/RJSON light for structured data. Verify performance and security before making claims.
+
+## RFaRea — shared review / 共通レビュー
+
+An explicit runtime wins. Verify browser execution separately from selection tests.
+
+実行環境の明示指定を優先します。選択ロジックとブラウザー上の実行は別々に検証します。
+
+Use the checks in [AGENTS.md](AGENTS.md) for Claude, ChatGPT and Codex. / Claude、ChatGPT、Codex で同じ確認手順を使います。

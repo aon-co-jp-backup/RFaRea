@@ -190,3 +190,9 @@ F ドライブで既定構成7件、既定機能を外した構成4件、再ビ�
 ## 2026-12-17 / Android device check
 
 Android ARM64 was built with the NDK and run on the connected Android 15 (API 35) device. Rust text escaping, grid bounds and the exported C ABI passed.
+
+## Compatibility check
+
+`choose` defaults to Hyper + Tokio for server and dynamic tasks, and WASM for static pages, rendering and offline tasks. Test each default and an explicit override.
+
+[PORTING.md](PORTING.md) · [POLICY.md](POLICY.md) · [AGENTS.md](AGENTS.md)

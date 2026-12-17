@@ -190,3 +190,9 @@ F ドライブで既定構成7件、既定機能を外した構成4件、再ビ�
 ## 2026-12-17 / Android device check
 
 NDK で Android ARM64 版をビルドし、接続済みの Android 15（API 35）実機で実行しました。Rust の文字列エスケープ、グリッド境界値、公開 C ABI のテストが合格しました。
+
+## 互換性の確認
+
+`choose` の既定値はサーバー処理と動的ページで Hyper + Tokio、静的ページ、描画、オフライン処理で WASM です。各既定値と明示指定を検証します。
+
+[PORTING.md](PORTING.md) · [POLICY.md](POLICY.md) · [AGENTS.md](AGENTS.md)
