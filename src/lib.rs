@@ -100,3 +100,4 @@ mod tests {
 }
 
 pub mod adaptive;
+pub mod tauri_compat;

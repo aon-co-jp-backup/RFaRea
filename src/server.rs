@@ -41,6 +41,15 @@ pub async fn serve_adaptive(
                 .unwrap();
             return std::future::ready(Ok::<_, Infallible>(result));
         }
+        if req.method() == Method::GET && req.uri().path() == "/_adaptive/tauri.mjs" {
+            let result = Response::builder()
+                .header("Content-Type", "text/javascript; charset=utf-8")
+                .body(Full::new(Bytes::from_static(
+                    crate::adaptive::TAURI_BRIDGE.as_bytes(),
+                )))
+                .unwrap();
+            return std::future::ready(Ok::<_, Infallible>(result));
+        }
         let allowed = req.method() == Method::GET
             && req.uri().path_and_query().map(|p| p.as_str()) == Some("/");
         let (status, page) = if !allowed {
@@ -90,6 +99,7 @@ mod tests {
             ("/", "200 OK"),
             ("/unknown", "404 Not Found"),
             ("/_adaptive/boot.mjs", "200 OK"),
+            ("/_adaptive/tauri.mjs", "200 OK"),
         ] {
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let mut client = TcpStream::connect(listener.local_addr().unwrap())
@@ -108,6 +118,9 @@ mod tests {
             assert_eq!(response.contains("&lt;test&gt;"), path == "/");
             if path == "/_adaptive/boot.mjs" {
                 assert!(response.contains("WebAssembly.validate"));
+            }
+            if path == "/_adaptive/tauri.mjs" {
+                assert!(response.contains("createTauriV2Compat"));
             }
         }
     }
