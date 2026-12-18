@@ -121,6 +121,7 @@ mod tests {
             }
             if path == "/_adaptive/tauri.mjs" {
                 assert!(response.contains("createTauriV2Compat"));
+                assert!(response.contains("createReaxtConnectTransport"));
             }
         }
     }
