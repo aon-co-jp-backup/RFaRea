@@ -10,28 +10,61 @@ pub async fn serve_page(
     stream: TcpStream,
     title: String,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let mut spec = crate::adaptive::Page::new(&title);
+    spec.dynamic = true;
+    serve_adaptive(
+        stream,
+        spec,
+        |_| true,
+        move || format!("<h1>{}</h1>", Text(&title).render()),
+    )
+    .await
+}
+
+/// Loopback SSR. Serve any registered local bundles through the fronting web host.
+pub async fn serve_adaptive(
+    stream: TcpStream,
+    spec: crate::adaptive::Page,
+    guard: impl Fn(&Request<hyper::body::Incoming>) -> bool + Send + Sync + 'static,
+    render: impl Fn() -> String + Send + Sync + 'static,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if !stream.peer_addr()?.ip().is_loopback() {
         return Err("local preview only".into());
     }
-    let page = Bytes::from(format!(
-        "<!doctype html><meta charset=utf-8><h1>{}</h1>",
-        Text(&title).render()
-    ));
     let service = service_fn(move |req: Request<hyper::body::Incoming>| {
+        if req.method() == Method::GET && req.uri().path() == "/_adaptive/boot.mjs" {
+            let result = Response::builder()
+                .header("Content-Type", "text/javascript; charset=utf-8")
+                .body(Full::new(Bytes::from_static(
+                    crate::adaptive::LOADER.as_bytes(),
+                )))
+                .unwrap();
+            return std::future::ready(Ok::<_, Infallible>(result));
+        }
         let allowed = req.method() == Method::GET
             && req.uri().path_and_query().map(|p| p.as_str()) == Some("/");
+        let (status, page) = if !allowed {
+            (404, Bytes::new())
+        } else if !guard(&req) {
+            (403, Bytes::new())
+        } else {
+            match spec.render(true, &render) {
+                Ok(out) => (200, Bytes::from(out.html)),
+                Err(_) => (500, Bytes::new()),
+            }
+        };
         let result = Response::builder()
-            .status(if allowed { 200 } else { 404 })
+            .status(status)
             .header("Content-Type", "text/html; charset=utf-8")
             .header(
                 "Content-Security-Policy",
-                "default-src 'none'; frame-ancestors 'none'",
+                "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'",
             )
             .header("X-Content-Type-Options", "nosniff")
             .header("Cache-Control", "no-store")
             .body(Full::new(if allowed { page.clone() } else { Bytes::new() }))
             .unwrap();
-        async move { Ok::<_, Infallible>(result) }
+        std::future::ready(Ok::<_, Infallible>(result))
     });
     tokio::time::timeout(
         Duration::from_secs(5),
@@ -53,7 +86,11 @@ mod tests {
     };
     #[tokio::test(flavor = "current_thread")]
     async fn loopback() {
-        for (path, status) in [("/", "200 OK"), ("/unknown", "404 Not Found")] {
+        for (path, status) in [
+            ("/", "200 OK"),
+            ("/unknown", "404 Not Found"),
+            ("/_adaptive/boot.mjs", "200 OK"),
+        ] {
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let mut client = TcpStream::connect(listener.local_addr().unwrap())
                 .await
@@ -69,6 +106,9 @@ mod tests {
             task.await.unwrap().unwrap();
             assert!(response.contains(status));
             assert_eq!(response.contains("&lt;test&gt;"), path == "/");
+            if path == "/_adaptive/boot.mjs" {
+                assert!(response.contains("WebAssembly.validate"));
+            }
         }
     }
 }

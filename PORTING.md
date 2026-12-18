@@ -132,15 +132,15 @@ cargo build --locked --no-default-features --target aarch64-linux-android
 
 ## Web runtime selection / Web実行方式
 
-Dynamic, request-dependent pages run on the native server with Hyper + Tokio. Static output, client-side interactive rendering and offline work use Rust WASM. Serve static HTML first and activate WASM only for interactive components. Reaxt `RenderMode::Auto` selects SSR for pages without interaction markers, hydration for event-marked pages and islands for island-marked pages; explicit route settings take precedence. RPoRea and RFaRea use the same server/client split. RHTML, RCSS, RJavaScript, RTypeScript and RBootStrap remain runtime-neutral parsers or generators. No REST APIs.
+Prefer static HTML for non-interactive pages. Use Hyper + Tokio for request-specific rendering and secrets, JavaScript for ordinary interaction, and WASM for offline or explicitly marked high-frequency controls. Keep frame-sensitive work local and send only committed state through trusted GraphQL or generated ConnectRPC/gRPC. Browser delivery uses compiled HTML/CSS/JavaScript and same-origin WASM glue, with a registered JavaScript fallback. Measure frame time and input delay; 60 FPS is a target, not a guarantee. Reaxt and RFaRea expose related but separately tested selection layers. RHTML, RCSS, RJavaScript, RTypeScript and RBootStrap require compatible build adapters before use.
 
-動的でリクエストごとの情報を使うページは、ネイティブサーバー上のHyper + Tokioで実行します。静的出力、ブラウザーでの対話描画、オフライン処理にはRust WASMを使います。静的HTMLを先に返し、対話部品に限ってWASMを起動します。Reaxtの`RenderMode::Auto`は操作属性のないページではSSR、イベント属性があるページではHydration、Island属性があるページではIslandsを選びます。ルートでの明示設定を優先します。RPoReaとRFaReaも同じサーバー・クライアント分担を使います。RHTML、RCSS、RJavaScript、RTypeScript、RBootStrapは実行環境に依存しないパーサーまたは生成器として保ちます。REST APIは実装しません。
+非対話ページには静的HTMLを優先します。リクエスト依存の描画や秘密情報にはHyper + Tokio、通常の操作にはJavaScript、オフラインまたは明示した高頻度操作にはWASMを使います。フレーム時間に敏感な処理は端末内に置き、確定した状態だけを許可済みGraphQLまたは生成済みConnectRPC/gRPCで送ります。ブラウザーにはビルド済みHTML/CSS/JavaScriptと同一オリジンのWASM glue を配信し、登録済みJavaScriptへフォールバックします。フレーム時間と入力遅延を測定します。60 FPSは目標であり保証値ではありません。ReaxtとRFaReaの選択層は関連していますが、個別に試験します。RHTML、RCSS、RJavaScript、RTypeScript、RBootStrapは互換ビルドアダプターがある場合に使用します。
 
 ## RFaRea — migration checklist / 移行時の確認
 
-`choose` defaults to Hyper + Tokio for server and dynamic tasks, and WASM for static pages, rendering and offline tasks. Test each default and an explicit override.
+`choose` defaults to static HTML without client code, Hyper + Tokio for request-dependent work, JavaScript for ordinary interaction, and WASM for offline or explicitly marked high-frequency work. Test defaults, explicit overrides and the registered JavaScript fallback.
 
-`choose` の既定値はサーバー処理と動的ページで Hyper + Tokio、静的ページ、描画、オフライン処理で WASM です。各既定値と明示指定を検証します。
+`choose` の既定値は、非対話ページの静的 HTML、リクエスト依存処理の Hyper + Tokio、通常操作の JavaScript、オフラインまたは明示した高頻度処理の WASM です。既定値、明示指定、JavaScript フォールバックを検証します。
 
 Record the revision, environment, expected and actual results. / 対象コミット、環境、期待値、実測値を記録します。
 
@@ -169,3 +169,33 @@ Keep task defaults and compare overrides on slow networks and offline launches. 
 タスク別の既定値を維持し、低速回線とオフライン起動で明示指定と比較して例外の根拠を残します。
 
 Record the baseline, identical input, observed difference and reversal condition. / 基準構成、共通入力、実測差、元に戻す条件を記録します。
+
+## VersionLessAPI migration / 移行手順
+
+### 日本語
+1. 変更対象と現行利用者を調査し、追加項目の互換性を検査します。
+2. 任意フィールド・別名・新しい操作を先に追加し、既存の呼び出しを保ちます。
+3. テストとスキーマ互換性検査を実施し、非推奨項目の利用状況を計測します。
+4. 利用ゼロと移行手順を確認した後に限り、削除を別変更として提案します。
+
+### English
+1. Identify affected contracts and consumers, then check compatibility for proposed additions.
+2. Add optional fields, aliases or operations first while preserving existing callers.
+3. Run tests and schema compatibility checks, and measure use of deprecated contracts.
+4. Propose removal separately, only after confirming zero usage and a documented migration path.
+
+## Hybrid stack roles / Runtime placement
+
+The target ecosystem is composable, with one owner for each server listener. Reaxt owns typed UI composition and per-page rendering policy. RPoem owns the Hyper + Tokio application server and can embed open-cosmo components. RPoRea composes RPoem with Reaxt. RFastAPI provides Python-facing FastAPI-style APIs with Rust-backed components and may integrate through a supported RPoem/Connect or FFI adapter. RFaRea is a separately buildable Hyper + Tokio and WASM layer with selected open-cosmo components embedded. These are integration targets, not a requirement to link every project into every binary.
+
+For a page, prefer prebuilt static HTML when content is public and stable. Use Hyper + Tokio for request-specific data, authorization and secrets. Use JavaScript modules for ordinary browser interaction. Select Rust WASM only for offline tasks or explicitly identified high-frequency interactions. Keep pointer movement, animation and other frame-sensitive work local; send committed state through trusted GraphQL operations or generated ConnectRPC/gRPC. Never send a network request for each animation frame. The 60 FPS goal corresponds to about 16.7 ms per frame and must be measured on representative devices; it is not a framework guarantee.
+
+RGraphQL provides Rust-side parsing and checks; open-cosmo owns federated schemas, trusted operations, schema governance and gateway routing. Parser checks alone do not establish schema validity or authorization. RHTML, RCSS, RJavaScript, RTypeScript, RJSON and RBootStrap may be used alongside standard counterparts when their compiler and adapter exist. Browser delivery still uses compatible HTML, CSS, JavaScript modules and WASM glue; arbitrary JavaScript is not assumed to compile to WASM. Prefer Signals for fine-grained state and retain existing Hooks APIs for compatibility. Rnpm ports are selective; audited JavaScript wrappers remain an option for browser-only packages. Tauri compatibility is an optional desktop-shell adapter target, not a server or browser dependency. Do not add REST APIs.
+
+## ハイブリッド構成の役割 / 実行配置
+
+目標は各層を組み合わせ、サーバーの待ち受け担当を1つにする構成です。Reaxt は型付き UI の構成とページごとの描画方針、RPoem は Hyper + Tokio のアプリケーションサーバーと open-cosmo 部品の同梱、RPoRea は RPoem と Reaxt の統合を担当します。RFastAPI は Python から使う FastAPI 風 API と Rust 実装部品を提供し、対応する RPoem/Connect または FFI アダプター経由で連携します。RFaRea は Hyper + Tokio と WASM、選択した open-cosmo 部品を持つ独立ビルド可能な層です。これは連携目標であり、全製品をすべてのバイナリーにリンクする要件ではありません。
+
+公開され安定した内容には事前生成した静的 HTML を優先します。リクエストごとのデータ、認可、秘密情報には Hyper + Tokio を使います。通常のブラウザー操作には JavaScript モジュールを使い、Rust WASM はオフライン処理または明確に識別した高頻度操作に限ります。ポインター移動、アニメーションなどフレーム時間に敏感な処理は端末内で行い、確定した状態だけを許可済み GraphQL 操作または生成済み ConnectRPC/gRPC で送ります。アニメーションの各フレームで通信しません。60 FPS は1フレーム約16.7ミリ秒を目安に実機で測る目標であり、フレームワークの保証値ではありません。
+
+RGraphQL は Rust 側の構文解析と検査を担い、open-cosmo はフェデレーションスキーマ、許可済み操作、スキーマ管理、ゲートウェイルーティングを担います。構文検査だけではスキーマ妥当性や認可を保証しません。RHTML、RCSS、RJavaScript、RTypeScript、RJSON、RBootStrap は対応するコンパイラーとアダプターがある場合に標準技術と併用します。ブラウザーには互換性のある HTML、CSS、JavaScript モジュール、WASM glue を配信し、任意の JavaScript が WASM に変換できるとは想定しません。細粒度の状態管理には Signals を優先し、既存 Hooks API は互換性のため維持します。Rnpm の移植は選択的に進め、ブラウザー専用ライブラリーには監査済み JavaScript ラッパーも選択肢として残します。Tauri 互換は任意のデスクトップシェル用アダプター目標であり、サーバーやブラウザーへの依存にはしません。REST API は追加しません。

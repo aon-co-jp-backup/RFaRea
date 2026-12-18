@@ -26,9 +26,9 @@ A Rust prototype combining FastAPI-style input validation, React-inspired compon
 
 ## 実行方式 / Runtime policy
 
-実行方式はページの性質から選びます。リクエストごとのデータや認証を使う動的ページ・サーバー処理は Hyper + Tokio、静的に配信するページの生成、ブラウザー内の対話描画、オフライン処理は Rust WASM を既定にします。対話部品を持つ静的ページは HTML を先に出し、必要な部品だけを WASM で動かします。明示指定がある場合はそれを優先します。プレビューはループバック接続に限定します。入力検証はアプリ内の処理です。ネイティブ版は open-cosmo の一部をプロセス内で利用します。
+非対話ページはクライアントコードのない静的 HTML を優先し、リクエストごとのデータ・認証・秘密情報を扱う処理は Hyper + Tokio に置きます。通常の対話操作は JavaScript モジュールを使い、オフライン処理または高頻度操作だけを WASM にします。WASM はフレームごとの通信をなくすために端末内で操作し、確定操作だけをサーバーへ送ります。ブラウザー向けにはビルド済みの同一オリジン JS/WASM glue を配信し、WASM 不可または起動失敗時は登録済み JavaScript にフォールバックします。明示指定を自動選択より優先します。60 FPS は保証ではなく、端末別の入力遅延・フレーム落ちを計測する目標です。プレビューはループバック接続に限定します。
 
-Choose a runtime from each page's needs. Use Hyper + Tokio for request-dependent pages and server work; use Rust WASM for generating static pages, interactive browser rendering and offline work. Static pages with interactive components can send HTML first and activate only those components with WASM. An explicit runtime choice takes precedence. The preview is limited to loopback. Validation runs in process. The native build uses selected open-cosmo components in process.
+Prefer static HTML without client code for non-interactive pages. Keep request-specific data, authentication and secrets in Hyper + Tokio. Use JavaScript modules for ordinary interactions and WASM only for offline or high-frequency work. WASM handles those interactions locally without per-frame network calls; submit committed changes to the server. Browsers receive compiled same-origin JavaScript/WASM glue, with a registered JavaScript fallback when WASM is unavailable or fails to start. Explicit choices override automatic selection. 60 FPS is a measurement target, not a guarantee. Measure input delay and dropped frames on representative devices. The preview is limited to loopback.
 
 ## 通信方針 / VersionLessAPI
 
@@ -193,7 +193,7 @@ Android ARM64 was built with the NDK and run on the connected Android 15 (API 35
 
 ## Compatibility check
 
-`choose` defaults to Hyper + Tokio for server and dynamic tasks, and WASM for static pages, rendering and offline tasks. Test each default and an explicit override.
+`choose` defaults to static HTML without client code, Hyper + Tokio for request-dependent work, JavaScript for ordinary interaction, and WASM for offline or explicitly marked high-frequency work. Test defaults, explicit overrides and the registered JavaScript fallback.
 
 [PORTING.md](PORTING.md) · [POLICY.md](POLICY.md) · [AGENTS.md](AGENTS.md)
 
@@ -214,3 +214,15 @@ Automatic selection reduces configuration. Explicit placement makes performance 
 VPS の通常運用では aruaru-db だけを使います。MongoDB は接続確認用に設定済みで、通常は停止しています。二重書き込みは無効です。
 
 The VPS uses aruaru-db alone. MongoDB is configured for connection tests and stays stopped during normal operation. Dual writes are disabled.
+
+## Versionless API policy
+
+Evolve each public API surface compatibly without adding versioned routes such as /v1. Add optional fields and operations, keep existing fields and behavior, and deprecate before removal. Remove a deprecated contract only after usage data confirms it is unused and a migration path is documented. Keep package release versions separate from wire-contract versions. Preserve existing versioned identifiers as compatibility aliases during staged migrations. Use trusted GraphQL operations through open-cosmo or generated ConnectRPC/gRPC where this repository participates in service communication. Do not introduce REST handlers or clients. See POLICY.md and PORTING.md.
+
+## Hybrid stack roles / Runtime placement
+
+The target ecosystem is composable, with one owner for each server listener. Reaxt owns typed UI composition and per-page rendering policy. RPoem owns the Hyper + Tokio application server and can embed open-cosmo components. RPoRea composes RPoem with Reaxt. RFastAPI provides Python-facing FastAPI-style APIs with Rust-backed components and may integrate through a supported RPoem/Connect or FFI adapter. RFaRea is a separately buildable Hyper + Tokio and WASM layer with selected open-cosmo components embedded. These are integration targets, not a requirement to link every project into every binary.
+
+For a page, prefer prebuilt static HTML when content is public and stable. Use Hyper + Tokio for request-specific data, authorization and secrets. Use JavaScript modules for ordinary browser interaction. Select Rust WASM only for offline tasks or explicitly identified high-frequency interactions. Keep pointer movement, animation and other frame-sensitive work local; send committed state through trusted GraphQL operations or generated ConnectRPC/gRPC. Never send a network request for each animation frame. The 60 FPS goal corresponds to about 16.7 ms per frame and must be measured on representative devices; it is not a framework guarantee.
+
+RGraphQL provides Rust-side parsing and checks; open-cosmo owns federated schemas, trusted operations, schema governance and gateway routing. Parser checks alone do not establish schema validity or authorization. RHTML, RCSS, RJavaScript, RTypeScript, RJSON and RBootStrap may be used alongside standard counterparts when their compiler and adapter exist. Browser delivery still uses compatible HTML, CSS, JavaScript modules and WASM glue; arbitrary JavaScript is not assumed to compile to WASM. Prefer Signals for fine-grained state and retain existing Hooks APIs for compatibility. Rnpm ports are selective; audited JavaScript wrappers remain an option for browser-only packages. Tauri compatibility is an optional desktop-shell adapter target, not a server or browser dependency. Do not add REST APIs.

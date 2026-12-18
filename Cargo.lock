@@ -322,15 +322,21 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rfarea"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
  "open-runo-federation",
  "open-runo-schema-registry",
+ "rhtml5",
  "tokio",
 ]
+
+[[package]]
+name = "rhtml5"
+version = "0.1.0"
+source = "git+https://github.com/aon-co-jp/RHTML?rev=3c3ab229658adb082387796cdf898d299743cf16#3c3ab229658adb082387796cdf898d299743cf16"
 
 [[package]]
 name = "rstd-anyhow"

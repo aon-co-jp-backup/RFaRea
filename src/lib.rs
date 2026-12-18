@@ -98,3 +98,5 @@ mod tests {
         assert_eq!(grid_cell(1, u32::MAX, 7), -1);
     }
 }
+
+pub mod adaptive;

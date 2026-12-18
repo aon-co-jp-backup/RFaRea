@@ -1,13 +1,17 @@
 [package]
 name = "rfarea"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[dependencies]
+rhtml5 = { git = "https://github.com/aon-co-jp/RHTML", rev = "3c3ab229658adb082387796cdf898d299743cf16", optional = true }
+
 [features]
+dom_bridge = ["dep:rhtml5"]
 default = ["server"]
 server = ["dep:open-runo-federation", "dep:open-runo-schema-registry", "dep:hyper", "dep:hyper-util", "dep:http-body-util", "dep:tokio"]
 
