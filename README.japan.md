@@ -1,5 +1,47 @@
 # RFaRea
 
+[他言語からの利用](#rust-のメモリ操作を他言語から使う) · Rust のメモリ操作と相互変換 · [日本語](docs/memory/ja/README.md) · [English](docs/memory/en/README.md) · [العربية](docs/memory/ar/README.md) · [فارسی](docs/memory/fa/README.md) · [Українська](docs/memory/uk/README.md) · [Español](docs/memory/es/README.md) · [Français](docs/memory/fr/README.md) · [Deutsch](docs/memory/de/README.md) · [Português](docs/memory/pt/README.md) · [Italiano](docs/memory/it/README.md) · [简体中文](docs/memory/zh-CN/README.md) · [繁體中文](docs/memory/zh-TW/README.md) · [한국어](docs/memory/ko/README.md) · [Русский](docs/memory/ru/README.md) · [हिन्दी](docs/memory/hi/README.md) · [Bahasa Indonesia](docs/memory/id/README.md) · [Tiếng Việt](docs/memory/vi/README.md) · [ไทย](docs/memory/th/README.md) · [Türkçe](docs/memory/tr/README.md) · [Polski](docs/memory/pl/README.md) · [Nederlands](docs/memory/nl/README.md) · [বাংলা](docs/memory/bn/README.md) · [Svenska](docs/memory/sv/README.md)
+
+
+## RFaRea でメモリを読み取る
+
+オプションの `memory` 機能を有効にすると、リトルエンディアンの符号なし32ビット整数を10進数で表示できます。どちらの方法も指定位置から4バイトを読み、`Text` で描画します。RMojo-Memory は特定のコミットに固定しており、サーバーは不要です。
+
+| 判断基準 | Rust のスライスを借用 | 整数ハンドルを使用 |
+| --- | --- | --- |
+| 適した場面 | パケットやファイルの内容など、Rust 側ですでにバイト列を持っている。 | 同じ RMojo-Memory の管理領域を使う外部言語と連携する。または自動解放されるバッファを所有したい。 |
+| 機能 | `render_le(&data, offset)` で直接読み取る。`bytes` モジュールで埋め込み、コピー、移動、比較もできる。 | `Buffer::new` でゼロ初期化し、`write_le` と `render_le` で読み書きする。既存のハンドルには `render_handle` を使う。 |
+| メリット | 入力の登録、別バッファの確保、管理領域のロックが不要。Rust が借用期間を検査する。 | 生のアドレスを渡さず、整数で他言語からバッファを参照できる。呼び出すたびにハンドルと範囲を検査する。 |
+| デメリット | 呼び出し側でデータを保持し、書き込みとの競合を避ける必要がある。Rust のスライスをそのまま C ABI に渡せない。 | 確保、ハンドル検索、共有ロックの負荷がある。書き込みと読み取りの間に別の操作が入ることがある。 |
+| 寿命 | 読み取りが終わると借用も終了する。 | `Buffer` は破棄時に自動解放する。借りたハンドルは元の所有者が利用中の有効性を保ち、最後に一度だけ解放する。 |
+
+Rust 側にデータがある場合はスライスがおすすめです。両方式とも表示用の文字列を確保するため、常にメモリ使用量が減るとは限りません。ハンドルは発行元の管理領域でのみ有効です。同じプロセスでも、別途ロードした共有ライブラリと静的リンクしたクレートでは管理領域が異なる場合があります。外部から受け取ったハンドル番号だけでアクセスを許可しないでください。
+
+無効なハンドルや管理領域の障害は `MemoryError(-2)`、範囲外は `MemoryError(-3)`、容量不足は `MemoryError(-5)` です。領域が重なる移動には `bytes::move_bytes(&mut data, 1, 0..3, true)` を使います。`false` を渡すと重複を拒否します。次の例はオフセット1から読み、`305419896` を表示します。
+
+```rust
+use rfarea::memory::{bytes, render_le, Buffer, MemoryError};
+
+fn main() -> Result<(), MemoryError> {
+    let mut data = [0_u8; 5];
+    assert!(bytes::copy(&mut data[1..], &305419896_u32.to_le_bytes()));
+    let direct = render_le(&data, 1)?;
+
+    let mut buffer = Buffer::new(5)?;
+    buffer.write_le(1, 305419896)?;
+    let managed = buffer.render_le(1)?;
+    assert_eq!(direct, managed);
+    println!("{direct}");
+    Ok(())
+}
+```
+
+```sh
+cargo run --locked --no-default-features --features memory --example memory
+cargo test --locked --no-default-features --features memory --lib
+```
+
+
 ## RGraphQL の統合と互換性 / RGraphQL integration and compatibility
 
 `rfarea::cosmo::Gateway` は登録したフィールドをコールバックに振り分けます。RPoRea と異なり、独立したプロセス内の実装です。
@@ -254,3 +296,42 @@ await commands.invoke("saveDraft", { id: "draft-42" });
 ~~~
 
 RFaRea の `serve_adaptive` はループバック専用のプレビューサーバーです。VPS で公開する場合は、本番用 RPoem ホストに Reaxt アプリをマウントし、対応する Connect 形式のメソッドをそこで登録します。このアダプターは通常の Web ページから利用できますが、それだけで Tauri の Rust コマンドを公開するものではありません。
+## Rust のメモリ操作を他言語から使う
+
+手元の4バイトを読むだけなら、各言語の標準機能で十分です。複数の処理で Rust 側のバッファを使い回したい場合は、RMojo-Memory を呼び出します。呼び出しのたびに境界検査とロックが入るので、1バイトずつ処理するより、まとめてコピーする方が呼び出し回数を減らせます。
+
+| 言語・環境 | 手元のデータを直接扱う方法 | Rust と連携する方法 |
+| --- | --- | --- |
+| RFastAPI・Python | 4バイトあることを確認し、`int.from_bytes(data, "little")` で読む。 | Python の処理関数から rmem.py の ctypes ラッパーを呼ぶ。下の例では例外時も解放する。RFastAPI の読み込みと同一プロセスでの呼び出しを確認済み。サーバーの負荷試験は未実施。 |
+| RMojo | 組み込みの rmem を使う。 | examples/rmojo.mojo を参照。組み込みのハンドルを外部ライブラリに渡さない。 |
+| 公式 Mojo | 自分で保持する配列の範囲を確認して読む。 | rmem.mojo の Memory が OwnedDLHandle で Rust の共有ライブラリをロードする。examples/demo.mojo の正常終了時の解放に加え、実運用では例外時にも解放する。 |
+| PHP | 4バイトを `unpack('V', $data)[1]` で読む。 | examples/php/smoke.php は FFI::cdef を使い、finally で解放する。FFI の有効化は信頼できる実行環境に限定する。 |
+| Perl | `unpack('V', $data)` で読む。 | examples/perl/smoke.pl は FFI::Platypus で各引数と戻り値を sint64 に指定する。 |
+| Java | ByteBuffer に LITTLE_ENDIAN を設定し、Integer.toUnsignedLong で符号なしに変換する。 | examples/java/MemoryDemo.java は JDK 21 のプレビュー版 FFM を使用する。Arena を閉じる前に finally でハンドルを解放する。 |
+| C・C++・Ruby・C#・F# | 各言語のバイト配列やスライスを使う。 | include/rmojo_memory.h と examples/ の各例を参照。C ABI の引数と戻り値は符号付き64ビット整数。 |
+
+Linux では RMojo-Memory のルートから次のコマンドを実行します。PHP と Perl は 65、Java は 305419896 を表示します。Java の確認範囲はライブラリ呼び出しです。pl2pl の Java コード生成は未検証です。
+
+```sh
+cargo build --release --locked
+export RMEM_LIBRARY="$PWD/target/release/librmojo_memory.so"
+php -d ffi.enable=1 examples/php/smoke.php
+perl examples/perl/smoke.pl
+javac --enable-preview --release 21 -d target examples/java/MemoryDemo.java
+java --enable-preview --enable-native-access=ALL-UNNAMED -cp target MemoryDemo
+```
+
+同じディレクトリで Python を実行します。共有ライブラリのパスは管理者が設定してください。プロセス間では数値やバイト列を渡し、ハンドルは共有しません。
+
+```python
+import rmem
+
+def read_word():
+    with rmem.buffer(4) as h:
+        rmem.write_u32_le(h, 0, 305419896)
+        return rmem.read_u32_le(h, 0)
+
+print(read_word())
+```
+
+[RMojo-Memory examples](https://github.com/aon-co-jp/RMojo-Memory/tree/main/examples) · [RFaRea](https://github.com/aon-co-jp/RFaRea) · [2RFaRea](https://github.com/aon-co-jp/2RFaRea)

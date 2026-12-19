@@ -1,5 +1,47 @@
 # RFaRea
 
+[Calling from other languages](#using-rust-memory-operations-from-other-languages) · Rust memory interoperability · [日本語](docs/memory/ja/README.md) · [English](docs/memory/en/README.md) · [العربية](docs/memory/ar/README.md) · [فارسی](docs/memory/fa/README.md) · [Українська](docs/memory/uk/README.md) · [Español](docs/memory/es/README.md) · [Français](docs/memory/fr/README.md) · [Deutsch](docs/memory/de/README.md) · [Português](docs/memory/pt/README.md) · [Italiano](docs/memory/it/README.md) · [简体中文](docs/memory/zh-CN/README.md) · [繁體中文](docs/memory/zh-TW/README.md) · [한국어](docs/memory/ko/README.md) · [Русский](docs/memory/ru/README.md) · [हिन्दी](docs/memory/hi/README.md) · [Bahasa Indonesia](docs/memory/id/README.md) · [Tiếng Việt](docs/memory/vi/README.md) · [ไทย](docs/memory/th/README.md) · [Türkçe](docs/memory/tr/README.md) · [Polski](docs/memory/pl/README.md) · [Nederlands](docs/memory/nl/README.md) · [বাংলা](docs/memory/bn/README.md) · [Svenska](docs/memory/sv/README.md)
+
+
+## Reading memory with RFaRea
+
+Enable the optional `memory` feature to render an unsigned 32-bit little-endian value as decimal text. Both paths read four bytes at a byte offset and render through `Text`. The feature adds a pinned RMojo-Memory dependency. It requires no server.
+
+| Decision | Borrowed Rust slice | Integer handle |
+| --- | --- | --- |
+| Best fit | The bytes already belong to your Rust code, for example a packet or file buffer. | A native binding already uses a buffer in the same RMojo-Memory store, or you want an owned buffer with automatic cleanup. |
+| Operations | `render_le(&data, offset)` reads directly. The `bytes` module provides fill, copy, move and comparison. | `Buffer::new` allocates zeroed storage. Use `write_le` and `render_le`. Call `render_handle` for an existing handle. |
+| Benefits | No registration, extra input buffer or global store lock. Rust checks the borrow lifetime. | Other languages can refer to bytes by an integer without sharing raw addresses. Rust checks the handle and range on each call. |
+| Costs | The caller must retain the data and coordinate mutable access. A Rust slice is unsuitable as a C ABI argument. | Allocation, handle lookup and a shared mutex add overhead. Separate writes and reads are not atomic as a group. |
+| Lifetime | The borrow ends after the read. | Dropping `Buffer` frees its storage. For a borrowed handle, the original owner must keep it alive and free it exactly once. |
+
+Prefer a slice for data already in Rust. Both paths allocate output text. Neither is a general guarantee of lower memory use. A handle is local to one store. A separately loaded shared library and a statically linked crate may have different stores even in the same process. Never accept untrusted handle numbers as access credentials.
+
+An invalid handle or store failure returns `MemoryError(-2)`, an invalid range returns `MemoryError(-3)`, and capacity exhaustion returns `MemoryError(-5)`. For an overlapping move, use `bytes::move_bytes(&mut data, 1, 0..3, true)`. Passing `false` rejects overlap. The example reads at offset 1 and prints `305419896`.
+
+```rust
+use rfarea::memory::{bytes, render_le, Buffer, MemoryError};
+
+fn main() -> Result<(), MemoryError> {
+    let mut data = [0_u8; 5];
+    assert!(bytes::copy(&mut data[1..], &305419896_u32.to_le_bytes()));
+    let direct = render_le(&data, 1)?;
+
+    let mut buffer = Buffer::new(5)?;
+    buffer.write_le(1, 305419896)?;
+    let managed = buffer.render_le(1)?;
+    assert_eq!(direct, managed);
+    println!("{direct}");
+    Ok(())
+}
+```
+
+```sh
+cargo run --locked --no-default-features --features memory --example memory
+cargo test --locked --no-default-features --features memory --lib
+```
+
+
 ## RGraphQL の統合と互換性 / RGraphQL integration and compatibility
 
 `rfarea::cosmo::Gateway` は登録したフィールドをコールバックに振り分けます。RPoRea と異なり、独立したプロセス内の実装です。
@@ -254,3 +296,42 @@ await commands.invoke("saveDraft", { id: "draft-42" });
 ~~~
 
 RFaRea's `serve_adaptive` remains a loopback preview server. For public VPS hosting, mount the Reaxt app with the production RPoem host and register the mapped Connect-style methods there. This adapter is usable from a normal web page, but does not expose Tauri Rust commands by itself.
+## Using Rust memory operations from other languages
+
+For a single four-byte read, the host language usually suffices. Call RMojo-Memory to reuse a Rust-owned buffer across operations. Each call checks bounds and locks the store. Copying a range in one call reduces crossings compared with reading one byte at a time.
+
+| Language or runtime | Direct access to local bytes | Calling Rust |
+| --- | --- | --- |
+| RFastAPI and Python | Check for exactly four bytes, then use `int.from_bytes(data, "little")`. | Call the ctypes wrapper in rmem.py from a Python function. The example below releases on exceptions. We imported RFastAPI and called Rust in the same process. Server load was not tested. |
+| RMojo | Use the built-in rmem module. | See examples/rmojo.mojo. Keep built-in handles separate from external library handles. |
+| Official Mojo | Check array bounds before reading local data. | Memory in rmem.mojo loads the Rust library with OwnedDLHandle. examples/demo.mojo frees on success. Add cleanup on exceptions in production. |
+| PHP | Decode four bytes with `unpack('V', $data)[1]`. | examples/php/smoke.php uses FFI::cdef and releases in finally. Enable FFI only in trusted environments. |
+| Perl | Use `unpack('V', $data)`. | examples/perl/smoke.pl declares sint64 arguments and results with FFI::Platypus. |
+| Java | Set ByteBuffer to LITTLE_ENDIAN and use Integer.toUnsignedLong. | examples/java/MemoryDemo.java uses the JDK 21 preview FFM API. Release the handle in finally before closing the arena. |
+| C, C++, Ruby, C# and F# | Use local byte arrays or slices. | See include/rmojo_memory.h and the individual examples under examples/. C ABI parameters and results are signed 64-bit integers. |
+
+Run these commands from the RMojo-Memory root on Linux. PHP and Perl print 65. Java prints 305419896. The Java test covers library calls. Java code generation by pl2pl remains unverified.
+
+```sh
+cargo build --release --locked
+export RMEM_LIBRARY="$PWD/target/release/librmojo_memory.so"
+php -d ffi.enable=1 examples/php/smoke.php
+perl examples/perl/smoke.pl
+javac --enable-preview --release 21 -d target examples/java/MemoryDemo.java
+java --enable-preview --enable-native-access=ALL-UNNAMED -cp target MemoryDemo
+```
+
+Run Python in the same directory. Let the operator set the library path. Transfer values or bytes between processes and keep handles local.
+
+```python
+import rmem
+
+def read_word():
+    with rmem.buffer(4) as h:
+        rmem.write_u32_le(h, 0, 305419896)
+        return rmem.read_u32_le(h, 0)
+
+print(read_word())
+```
+
+[RMojo-Memory examples](https://github.com/aon-co-jp/RMojo-Memory/tree/main/examples) · [RFaRea](https://github.com/aon-co-jp/RFaRea) · [2RFaRea](https://github.com/aon-co-jp/2RFaRea)

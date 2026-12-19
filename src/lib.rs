@@ -101,3 +101,6 @@ mod tests {
 
 pub mod adaptive;
 pub mod tauri_compat;
+
+#[cfg(feature = "memory")]
+pub mod memory;

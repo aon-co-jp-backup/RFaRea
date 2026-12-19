@@ -330,6 +330,7 @@ dependencies = [
  "open-runo-federation",
  "open-runo-schema-registry",
  "rhtml5",
+ "rmojo-memory",
  "tokio",
 ]
 
@@ -337,6 +338,11 @@ dependencies = [
 name = "rhtml5"
 version = "0.1.0"
 source = "git+https://github.com/aon-co-jp/RHTML?rev=3c3ab229658adb082387796cdf898d299743cf16#3c3ab229658adb082387796cdf898d299743cf16"
+
+[[package]]
+name = "rmojo-memory"
+version = "0.1.0"
+source = "git+https://github.com/aon-co-jp/RMojo-Memory.git?rev=6d0c309447c6601defdb0851520cc91a9764ea0a#6d0c309447c6601defdb0851520cc91a9764ea0a"
 
 [[package]]
 name = "rstd-anyhow"

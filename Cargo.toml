@@ -8,9 +8,11 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+rmojo-memory = { git = "https://github.com/aon-co-jp/RMojo-Memory.git", rev = "6d0c309447c6601defdb0851520cc91a9764ea0a", optional = true }
 rhtml5 = { git = "https://github.com/aon-co-jp/RHTML", rev = "3c3ab229658adb082387796cdf898d299743cf16", optional = true }
 
 [features]
+memory = ["dep:rmojo-memory"]
 dom_bridge = ["dep:rhtml5"]
 default = ["server"]
 server = ["dep:open-runo-federation", "dep:open-runo-schema-registry", "dep:hyper", "dep:hyper-util", "dep:http-body-util", "dep:tokio"]
@@ -26,3 +28,7 @@ hyper = { optional = true, version = "1", features = ["server", "http1"] }
 hyper-util = { optional = true, version = "0.1", features = ["tokio"] }
 http-body-util = { optional = true, version = "0.1" }
 tokio = { optional = true, version = "1", features = ["rt", "net", "time", "macros", "io-util"] }
+
+[[example]]
+name = "memory"
+required-features = ["memory"]
