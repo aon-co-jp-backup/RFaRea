@@ -77,9 +77,32 @@ RGraphQL parses query, mutation and subscription syntax. Both registration paths
 
 [RGraphQL](https://github.com/aon-co-jp/RGraphQL) · [移植と試験 / Porting and tests](PORTING.md) · [運用方針 / Policy](POLICY.md)
 
-Rust で FastAPI 風の入力検証、React 風のコンポーネント、Next.js 風のサーバー描画、Nest.js 風の依存性注入を組み合わせる試作です。RFastAPI と Reaxt は直接使用しません。4製品との完全互換性、性能、安全性は未検証です。
 
-A Rust prototype combining FastAPI-style input validation, React-inspired components, Next.js-style server rendering and Nest.js-inspired dependency injection. It has no direct RFastAPI or Reaxt dependency. Full compatibility, performance and security remain unverified.
+
+## RFaRea単体機能の対応
+
+RFaReaは、FastAPI風入力検証、React風コンポーネント、Next.js風サーバー描画、Nest.js風依存性注入を備えるRust製の独立製品を目指します。RFastAPIとReaxtを実行時依存にしません。UI層には、上限付きプリミティブpropsを受け取る安全なネスト可能同期function componentを追加しました。Hooks、Signals、hydration、各frameworkとの完全互換性は未実装または未検証です。
+
+`ui::UiProp::parse_integer` は `+1_024.00` などの十進表記を符号付き64ビット整数に変換します。前後の Unicode 空白を許容し、ゼロ以外の小数部、範囲外の値、1 MiB を超える入力を拒否します。RFastAPI と共通の17件をテストしています。`ui::UiProps` は `operation::Input` を実装し、登録済みの操作でリゾルバーを呼ぶ前に、プロパティ名、容量、数値が有限かどうかを検証します。描画時にもコンポーネントが再検証します。必須項目と項目ごとの型の検証は呼び出し側で行います。
+
+```sh
+cargo test --locked --no-default-features ui::tests
+```
+
+[機能対応表とmodule設計](docs/standalone-parity.ja.md)。
+
+### Hyper・Tokio・WASM によるハイブリッド描画
+
+`server::serve_percent` はループバック接続でスライダーと初期値を描画します。サーバーとブラウザーのモジュールは、0〜100 の整数を描画する `hybrid::render_percent` を共有します。モジュールは初期出力の一致を確認し、現在のスライダー位置を維持しながら端末内で表示を更新します。WASM の起動に失敗した場合は登録済みの JavaScript に切り替わります。対象はこのコンポーネントに限られ、汎用のハイドレーションは未実装です。
+
+`wasm32-unknown-unknown` ターゲットを導入し、リポジトリ直下で実行します。Node のテストは全101件の HTML 断片をネイティブ版と比較します。ブラウザーでスライダーを確認するには、プレビューが出力するループバック URL を開きます。
+
+```sh
+cargo build --locked --example percent_reference --example percent_preview
+cargo build --locked --release --target wasm32-unknown-unknown --no-default-features
+node --test tests/hybrid.test.mjs
+cargo run --locked --example percent_preview
+```
 
 ## 実行方式 / Runtime policy
 
@@ -350,3 +373,7 @@ print(read_word())
 ```
 
 [RMojo-Memory examples](https://github.com/aon-co-jp/RMojo-Memory/tree/main/examples) · [RFaRea](https://github.com/aon-co-jp/RFaRea) · [2RFaRea](https://github.com/aon-co-jp/2RFaRea)
+
+## 描画・互換技術ダイジェスト（2026-12-24）
+
+Hyper + Tokio + WASM を主構成にする場合も、HTML5 / RHTML、CSS3 / RCSS、JavaScript / RJavaScript、TypeScript / RTypeScript、Bootstrap / RBootStrap を用途に応じて併用します。ブラウザーへ配信する形式、変換・ビルド経路、検証済み範囲を区別して記録します。対応を明記する際は実行テストを根拠にし、未検証の技術は目標または未確認と記します。
