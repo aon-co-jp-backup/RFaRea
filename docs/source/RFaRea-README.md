@@ -77,9 +77,33 @@ RGraphQL parses query, mutation and subscription syntax. Both registration paths
 
 [RGraphQL](https://github.com/aon-co-jp/RGraphQL) · [移植と試験 / Porting and tests](PORTING.md) · [運用方針 / Policy](POLICY.md)
 
-Rust で FastAPI 風の入力検証、React 風のコンポーネント、Next.js 風のサーバー描画、Nest.js 風の依存性注入を組み合わせる試作です。RFastAPI と Reaxt は直接使用しません。4製品との完全互換性、性能、安全性は未検証です。
 
-A Rust prototype combining FastAPI-style input validation, React-inspired components, Next.js-style server rendering and Nest.js-inspired dependency injection. It has no direct RFastAPI or Reaxt dependency. Full compatibility, performance and security remain unverified.
+
+
+## Standalone feature parity
+
+RFaRea is a standalone Rust product target for FastAPI-style input validation, React-style components, Next.js-style rendering, and Nest.js-style dependency injection. It must work without RFastAPI or Reaxt as runtime dependencies. The UI layer now supports safe nested synchronous function components with bounded primitive props. Hooks, Signals, hydration, and full framework compatibility remain unimplemented or unverified.
+
+`ui::UiProp::parse_integer` converts decimal input such as `+1_024.00` to a signed 64-bit integer. It accepts surrounding Unicode whitespace and rejects nonzero fractions, overflow and inputs over 1 MiB. The tests cover 17 cases shared with RFastAPI. `ui::UiProps` implements `operation::Input`, so registered operations check prop names, size and finite numbers before calling the resolver. The component still checks props when rendering. Required fields and field-specific types remain the caller's responsibility.
+
+```sh
+cargo test --locked --no-default-features ui::tests
+```
+
+[Feature matrix and module design](docs/standalone-parity.md).
+
+### Hybrid rendering with Hyper, Tokio and WASM
+
+`server::serve_percent` renders a slider and its initial value over a loopback connection. The native server and the browser module share `hybrid::render_percent` for integer values from 0 to 100. The module checks the initial output, keeps the current slider position and updates the value locally. If WASM cannot start, the registered JavaScript fallback takes over. This example covers one component. It does not implement general hydration.
+
+Run from the repository root with the `wasm32-unknown-unknown` target installed. The Node test compares all 101 fragments with the native output. Open the loopback URL printed by the preview to check the slider in a browser.
+
+```sh
+cargo build --locked --example percent_reference --example percent_preview
+cargo build --locked --release --target wasm32-unknown-unknown --no-default-features
+node --test tests/hybrid.test.mjs
+cargo run --locked --example percent_preview
+```
 
 ## 実行方式 / Runtime policy
 
@@ -350,3 +374,7 @@ print(read_word())
 ```
 
 [RMojo-Memory examples](https://github.com/aon-co-jp/RMojo-Memory/tree/main/examples) · [RFaRea](https://github.com/aon-co-jp/RFaRea) · [2RFaRea](https://github.com/aon-co-jp/2RFaRea)
+
+## Rendering and compatibility digest (2026-12-24)
+
+Hyper + Tokio + WASM may form the main stack while HTML5 / RHTML, CSS3 / RCSS, JavaScript / RJavaScript, TypeScript / RTypeScript and Bootstrap / RBootStrap are used as appropriate. Record browser-delivered formats, conversion and build paths, and verified scope separately. Claims of support must cite runtime tests. Mark unverified technologies as goals or unverified.
